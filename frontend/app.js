@@ -1,6 +1,7 @@
 const state = {
   role: "family",
-  overview: null
+  overview: null,
+  highlightedReservationId: null
 };
 
 const roleSelect = document.querySelector("#roleSelect");
@@ -93,9 +94,10 @@ function renderReservations() {
     const attachments = item.attachments.map(entry => `
       <span class="attachment">${entry.name}</span>
     `).join("");
+    const highlightClass = state.highlightedReservationId === item.id ? " reservation-card-highlight" : "";
 
     return `
-      <article class="reservation-card">
+      <article class="reservation-card${highlightClass}" data-reservation-id="${item.id}">
         <div class="reservation-head">
           <div>
             <h3>${item.elderName} / ${item.applicantName}</h3>
@@ -169,10 +171,23 @@ async function submitReservation(event) {
       body: JSON.stringify(body)
     });
     state.overview = payload.overview;
+    state.highlightedReservationId = payload.reservation.id;
     render();
+    scrollToAndHighlight(payload.reservation.id);
     showToast("预约已提交，床位已预占");
   } catch (error) {
     showToast(error.message);
+  }
+}
+
+function scrollToAndHighlight(reservationId) {
+  const card = reservationList.querySelector(`[data-reservation-id="${reservationId}"]`);
+  if (card) {
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => {
+      card.classList.remove("reservation-card-highlight");
+      state.highlightedReservationId = null;
+    }, 2000);
   }
 }
 
